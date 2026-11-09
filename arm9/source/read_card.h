@@ -42,12 +42,17 @@ extern u32 cardNandRomEnd;
 extern u32 cardNandRwStart;
 
 int cardInit (sNDSHeaderExt* ndsHeader);
+int cardInitWithoutSlotReset (sNDSHeaderExt* ndsHeader);
 
 void cardRead (u32 src, void* dest, bool nandSave);
 
 u32 cardGetId (void);
 
 void cardWriteNand (void* src, u32 dest);
+
+bool cardIsTwlBlowfish(void);
+void cardDSiSlot1Reset(void);
+void cardTwlBlowfishInit(sNDSHeaderExt* ndsHeader);
 
 #ifdef __cplusplus
 }

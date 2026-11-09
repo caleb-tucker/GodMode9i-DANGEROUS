@@ -25,8 +25,11 @@
 #include "io_sc_common.h"
 #include "exptools.h"
 #include "read_card.h"
+#include "flashcard_init.h"
 
 static sNDSHeader nds;
+
+static bool sdMountAttempted = false;
 
 static bool slot1Enabled = true;
 
@@ -166,6 +169,7 @@ void nandUnmount(void) {
 }
 
 bool sdMount(void) {
+	sdMountAttempted = true;
 	fatMountSimple("sd", __my_io_dsisd());
 	if (sdFound()) {
 		sdMountedDone = true;
@@ -421,6 +425,25 @@ TWL_CODE bool twl_flashcardMount(void) {
 			slot1Enabled = true;
 		}
 
+		// Follow HBMenu Deluxe's ARM7-first initialization order, without a later slot reset:
+		// https://github.com/ApacheThunder/ntr-hb-menu/blob/deluxe/arm7/source/main.c
+		// https://github.com/ApacheThunder/ntr-hb-menu/blob/deluxe/arm9/include/read_card.c
+		if (sdMountAttempted) {
+			sysSetCardOwner(BUS_OWNER_ARM7);
+			if (!fifoSendValue32(FLASHCARD_INIT_CHANNEL, FLASHCARD_INIT_REQUEST)) {
+				sysSetCardOwner(BUS_OWNER_ARM9);
+				printf("Failed to request ARM7 card initialization.\n");
+				return false;
+			}
+			fifoWaitValue32(FLASHCARD_INIT_CHANNEL);
+			u32 cardInitResult = fifoGetValue32(FLASHCARD_INIT_CHANNEL);
+			sysSetCardOwner(BUS_OWNER_ARM9);
+			if (cardInitResult != FLASHCARD_INIT_OK) {
+				printf("ARM7 card initialization failed: %lu\n", (unsigned long)cardInitResult);
+				return false;
+			}
+		}
+
 		nds.gameCode[0] = 0;
 		nds.gameTitle[0] = 0;
 		char gamename[13];
@@ -466,8 +489,17 @@ TWL_CODE bool twl_flashcardMount(void) {
 			fatMountSimple("fat", dldiGet());
 		}*/
 
-		if (doCardInit) {
-			cardInit((sNDSHeaderExt*)((u32*)0x02FFC000)); // Certain flashcarts require card init before DLDI will work.
+		if (doCardInit) { // Certain flashcarts require card init before DLDI will work.
+			sNDSHeaderExt* cardHeader = (sNDSHeaderExt*)((u32*)0x02FFC000);
+			if (sdMountAttempted) {
+				int result = cardInitWithoutSlotReset(cardHeader);
+				if (result != 0) {
+					printf("ARM9 card initialization failed: %d\n", result);
+					return false;
+				}
+			} else {
+				cardInit(cardHeader);
+			}
 			for (int i = 0; i < 30; i++) swiWaitForVBlank();
 			if (isDSPico) picoInit(false);
 		}
@@ -487,22 +519,35 @@ TWL_CODE bool twl_flashcardMount(void) {
 	return false;
 }
 
+static bool flashcardReadVolumeInfo(void) {
+	if (!flashcardFound())
+		return false;
+
+	fatGetVolumeLabel("fat", fatLabel);
+	fixLabel(fatLabel);
+	struct statvfs st;
+	if (statvfs("fat:/", &st) == 0) {
+		fatSize = st.f_bsize * st.f_blocks;
+	}
+	return true;
+}
+
 bool flashcardMount(void) {
 	if (!isDSiMode() || (arm7SCFGLocked && !sdMountedDone)) {
 		fatInitDefault();
-		if (flashcardFound()) {
-			fatGetVolumeLabel("fat", fatLabel);
-			fixLabel(fatLabel);
-			struct statvfs st;
-			if (statvfs("fat:/", &st) == 0) {
-				fatSize = st.f_bsize * st.f_blocks;
-			}
-			return true;
-		}
-		return false;
-	} else {
-		return twl_flashcardMount();
+		return flashcardReadVolumeInfo();
 	}
+
+	// Started from the DSpico: the card is already set up and a working driver is
+	// patched in. Power cycling and re-initializing it breaks reads in chainloaded
+	// homebrew, so keep both as is.
+	if (!appInited && memcmp(&io_dldi_data->ioInterface.ioType, "PICO", 4) == 0) {
+		fatMountSimple("fat", dldiGet());
+		if (flashcardReadVolumeInfo())
+			return true;
+	}
+
+	return twl_flashcardMount();
 }
 
 void flashcardUnmount(void) {

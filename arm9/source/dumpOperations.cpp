@@ -906,6 +906,41 @@ void ndsCardDump(void) {
 			u32 currentSize = romSize;
 			FILE* destinationFile = fopen(destPath, "wb");
 			if (destinationFile) {
+				// NTR key init has already been done and backuped ntrSecureArea.
+				// Perform TWL key init upfront for DSi cartridges
+				if (ndsCardHeader.unitCode != 0 && !cardIsTwlBlowfish()) {
+					// card slot1 reset
+					if (isDSiMode())
+						// TWL hardware: no need to hotswap
+						cardDSiSlot1Reset();
+					else {
+						// NTR hardware: prompt user to hotswap
+						font->clear(false);
+						if (ndsCardHeader.unitCode == 0x2) // dsi enhanced cartridge
+							font->print(firstCol, 0, false, STR_DUMP_DSI_HOTSWAP_ENH + "\n\n" + STR_DUMP_DSI_HOTSWAP_EJECT, alignStart);
+						else if (ndsCardHeader.unitCode == 0x3) //dsi exclusive cartridge
+							font->print(firstCol, 0, false, STR_DUMP_DSI_HOTSWAP_EXCL + "\n\n" + STR_DUMP_DSI_HOTSWAP_EJECT, alignStart);
+						font->update(false);
+
+						u16 pressed;
+						do {
+							scanKeys();
+							pressed = keysDown();
+							swiWaitForVBlank();
+						} while (!(pressed & KEY_A));
+
+						// Wait for card to stabilize after reinsertion
+						for(int w = 0; w < 40; w++) swiWaitForVBlank();
+					}
+					// Reinitialize card slot1 with DSi blowfish keys
+					cardTwlBlowfishInit(&ndsCardHeader);
+
+					// Reset display after hotswap/software reset
+					font->clear(false);
+					font->printf(firstCol, 0, false, alignStart, Palette::white, STR_NDS_IS_DUMPING.c_str(), fileName);
+					font->print(firstCol, 2, false, STR_DO_NOT_REMOVE_CARD, alignStart);
+				}
+
 				font->print(firstCol, 4, false, STR_PROGRESS, alignStart);
 				font->print(0, 5, false, "[");
 				font->print(-1, 5, false, "]");

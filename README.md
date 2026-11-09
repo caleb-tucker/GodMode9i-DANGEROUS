@@ -20,7 +20,7 @@ This fork reintroduces the DSi NAND write code from [twlnf](https://github.com/J
 	</a>
 </p>
 
-GodMode9i is a full access file browser for the Nintendo DS, Nintendo DSi and the Nintendo 3DS's TWL_FIRM.
+Inspired by the original [GodMode9](https://github.com/d0k3/GodMode9), GodMode9**i** is a full access file browser for the Nintendo DS, Nintendo DSi and the Nintendo 3DS's TWL_FIRM.
 
 <div align="center">
 	<img src="https://github.com/DS-Homebrew/GodMode9i/raw/master/resources/screenshots/drive-menu.png" alt="Drive menu">
@@ -39,6 +39,7 @@ GodMode9i is a full access file browser for the Nintendo DS, Nintendo DSi and th
 - Mount the NitroFS of NDS files, DSiWare saves, and FAT images.
 - View and edit the contents of files with a hex editor.
 - Calculate the SHA-1 hash of files.
+- View console hardware info (model, region, serial, Console ID, eMMC CID, WiFi MAC, and more) by pressing SELECT at the boot screen.
 - Browse files on supported flashcards when running GM9i from the NAND or SD Card.
    - Acekard 2(i)
    - CycloDS Evolution
@@ -84,6 +85,13 @@ When loading GodMode9i will try to load `/gm9i/font.frf` on your SD card and if 
 - [Evie/Pk11](https://github.com/Epicpkmn11): Contributor.
 - [zacchi4k](https://github.com/zacchi4k): Logo designer.
 - [Edo9300](https://github.com/edo9300): Save reading code from his save manager tool.
+- [ApacheThunder](https://github.com/ApacheThunder): Added support for mounting flashcards (which aren't Acekard 2(i) and/or R4(i) Ultra) without the need to launch them first.
+- [tasken](https://github.com/tasken): Additions, bug fixes, and improvements:
+     - Language selection on first boot
+	 - Showing boot info on boot splash
+	 - Hardware info screen
+	 - Allowing booting homebrew from flashcards without the need to launch them first if running from DSi/3DS SD
+- [Wokann](https://github.com/Wokann): Support for properly dumping ROMs from DSi game cards when running from Slot-2 flashcarts.
 - [endrift](https://github.com/endrift): GBA ROM dumping code from [duplo](https://github.com/endrift/duplo), used for 64MB ROMs.
 - [JimmyZ](https://github.com/JimmyZ): NAND code from twlnf (with writing code stripped for safety reasons).
 - [zoogie](https://github.com/zoogie): ConsoleID code (originating from dumpTool).
@@ -95,7 +103,7 @@ When loading GodMode9i will try to load `/gm9i/font.frf` on your SD card and if 
 ### Translators
 - Chinese (Simplified): [cai_miao](https://crowdin.com/profile/cai_miao), [James-Makoto](https://crowdin.com/profile/vcmod55)
 - Dutch: [Minionguyjpro](https://crowdin.com/profile/minionguyjpro)
-- French: [Benjamin](https://crowdin.com/profile/sombrabsol), [Dhalian.](https://crowdin.com/profile/dhalian3630)
+- French: [SombrAbsol](https://crowdin.com/profile/sombrabsol), [Dhalian.](https://crowdin.com/profile/dhalian3630)
 - German: [redstonekasi](https://crowdin.com/profile/redstonekasi)
 - Hebrew: [Yaniv Levin](https://crowdin.com/profile/y4niv)
 - Hungarian: [Viktor Varga](http://github.com/vargaviktor)

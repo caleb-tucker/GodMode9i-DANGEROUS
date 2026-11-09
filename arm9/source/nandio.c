@@ -20,6 +20,10 @@ static u32 fat_sig_fix_offset = 0;
 static u32 sector_buf32[SECTOR_SIZE/sizeof(u32)];
 static u8 *sector_buf = (u8*)sector_buf32;
 
+u8 nandConsoleID[8];
+u8 nandConsoleIDValid = 0;
+u8 nandEmmcCID[16];
+
 static inline void nandio_set_fat_sig_fix(u32 offset) {
 	fat_sig_fix_offset = offset;
 }
@@ -110,6 +114,9 @@ static void loadCid(bool isDSi) {
 	while (*(u32*)(0xCFFFD0C) != 0) {
 		swiDelay(100);
 	}
+	// ARM7 wrote the CID straight to RAM, but the check above already pulled 0x2FFD7BC into
+	// the ARM9 data cache as zeros. Drop those lines so the NAND IV is hashed from the real CID.
+	DC_InvalidateRange((void*)0x2FFD7BC, 16);
 }
 
 bool nandio_startup() {
@@ -130,6 +137,11 @@ bool nandio_startup() {
 	for (int i = 0; i < 8; i++) {
 		consoleIDfixed[i] = consoleID[7-i];
 	}
+
+	// Publish raw dump-footer byte order; the hardware-info screen formats the Console ID.
+	tonccpy(nandConsoleID, consoleID, 8);
+	tonccpy(nandEmmcCID, (const void*)0x2FFD7BC, 16);
+	nandConsoleIDValid = 1;
 
 	// iprintf("sector 0 is %s\n", is3DS ? "3DS" : "DSi");
 	dsi_crypt_init((const u8*)consoleIDfixed, (const u8*)0x2FFD7BC, !isDSi, is_dev_3DS);
